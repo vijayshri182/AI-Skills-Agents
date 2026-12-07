@@ -21,6 +21,7 @@ AI-Skills-Agents/
 Current skills:
 - `skills/principal-architect/` — reusable Principal Architect + autonomous engineering workflow (review/decide/execute/validate/handoff) with project-overlay guidance.
 - `skills/resume-tailor/` — format-preserving DOCX resume tailoring workflow.
+- `skills/virtual-engineering-team/` — adaptive virtual software engineering team workflow for end-to-end delivery (analysis, architecture, planning, implementation, independent review, QA, correction, retest, acceptance, delivery).
 
 ## Skill format (OpenCode-compatible)
 
