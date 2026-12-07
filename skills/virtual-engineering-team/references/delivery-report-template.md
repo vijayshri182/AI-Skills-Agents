@@ -14,9 +14,9 @@ Use this structure for the final delivery record (scale detail to task size).
 - Assumption / question (impact, status)
 
 ## 4. Team & ownership
-| Role | Owner/context | Responsibility |
-|---|---|---|
-| (role) | (main agent / subagent session) | (tasks) |
+| Role responsibility | Discovered capability (skill/subagent/tool) | Owner/context | Responsibility | Fallback/limitation |
+|---|---|---|---|---|
+| (role) | (actual loaded skill or subagent; "none" if unavailable) | (main agent / subagent session ID) | (tasks) | (if any) |
 
 ## 5. Estimate vs actual
 - Complexity:
@@ -36,11 +36,12 @@ Use this structure for the final delivery record (scale detail to task size).
 ## 8. Milestones / approvals
 | Milestone | Exit criteria | Approval/status |
 |---|---|---|
+| | | |
 
 ## 9. Implementation evidence
 - Files changed:
 - Key changes:
-- Commit(s):
+- Commit(s) (if committed) / change-set reference:
 
 ## 10. Independent review
 - Reviewer/context:
@@ -63,3 +64,21 @@ Use this structure for the final delivery record (scale detail to task size).
 ## 14. Final status
 - Workflow complete: yes/no
 - Acceptance: accepted / not accepted (why)
+
+## 15. Engineering operating picture (for substantial sessions/projects)
+- Product objective / current architecture summary:
+- Backlog/WBS (P0/P1/P2): item / priority / owner / status / acceptance / evidence
+- In-progress / blocked / deferred:
+- Blocked packages (exact unblock action + owner/dependency):
+- Technical debt:
+- Milestone progress:
+- Next eligible authorized work package (auto-selected):
+
+## 16. Organisational metrics (only when data is available)
+- Planned vs completed:
+- Estimated vs actual effort:
+- Defects found/fixed/reopened:
+- Test/regression coverage evidence:
+- Review findings summary:
+- Critical-path blockers:
+- Do not invent metrics when unavailable.
