@@ -42,6 +42,7 @@ Use this structure for the final delivery record (scale detail to task size).
 - Files changed:
 - Key changes:
 - Commit(s) (if committed) / change-set reference:
+- Git delivery (if used): commit SHA, branch, remote, PR URL, CI status, merge result:
 
 ## 10. Independent review
 - Reviewer/context:

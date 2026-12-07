@@ -1,6 +1,6 @@
 ---
 name: virtual-engineering-team
-description: Run an adaptive Virtual Engineering Organisation for substantial software work: recover context, discover installed specialists, plan/prioritize a complete WBS, execute with real specialist roles, independently review and test, and drive outcomes to acceptance with evidence. Use for end-to-end delivery or ongoing project ownership, not advice-only responses.
+description: "Run an adaptive Virtual Engineering Organisation for substantial software work: recover context, discover installed specialists, plan/prioritize a complete WBS, execute with real specialist roles, independently review and test, and drive outcomes to acceptance with evidence. Use for end-to-end delivery or ongoing project ownership, not advice-only responses."
 ---
 
 # Virtual Engineering Organisation
@@ -67,6 +67,7 @@ Build a role-to-capability mapping (record in the delivery record/WBS when subst
 | Security | security skill or subagent | focused checklist + review | findings/evidence |
 | Independent reviewer | separate subagent/session (fresh context preferred for high risk) | separate subagent; if impossible, disclose limitation | review verdict |
 | Docs/Release | docs/release skill or subagent | main context | docs/changelog/report |
+| Git delivery | `git-delivery` skill | main context with this skill's procedure | commit SHA/PR URL/merge result |
 
 Rules:
 - Invoke the actual available specialist skill for relevant work when it exists and is appropriate.
@@ -93,7 +94,7 @@ The EM does not wait for routine "what next" prompts. After each completed/block
 
 Use this loop for substantial/end-to-end work:
 
-`LOAD VET → DISCOVER SPECIALISTS → READ WBS → SELECT ELIGIBLE PACKAGE → DELEGATE → IMPLEMENT → QA → INDEPENDENT REVIEW → CORRECT → RETEST → COMMIT (only if authorized / project policy allows; otherwise record ready-to-commit change set) → UPDATE WBS → SELECT NEXT PACKAGE`
+`LOAD VET → DISCOVER SPECIALISTS → DISCOVER GIT-DELIVERY (if available) → READ WBS → SELECT ELIGIBLE PACKAGE → DELEGATE → IMPLEMENT → QA → INDEPENDENT REVIEW → CORRECT → RETEST → GIT DELIVERY (commit/push/PR/merge only if authorized and project uses Git) → UPDATE WBS → SELECT NEXT PACKAGE`
 
 Loop rules:
 - Continue until **all authorized work is CLOSED**, or **every remaining package is genuinely BLOCKED** by user authorization or an external dependency.
@@ -101,6 +102,7 @@ Loop rules:
 - A blocked package must never prevent unrelated eligible work from proceeding.
 - Record blocked packages with exact unblock action, owner, and dependency.
 - Do not commit/push/merge/publish without required authorization; when commit is not authorized, preserve a clean, reviewable change set and record exact files/evidence in the WBS.
+- Discover `git-delivery` at runtime when available. Invoke it only after a WBS package passes QA and independent review. Use it for commit, push, PR, and merge operations. Record commit SHA, branch, remote, PR URL, CI status, and merge result in the WBS/delivery record. Continue to the next eligible WBS package after successful delivery. Do not make Git delivery mandatory for projects that do not use Git.
 - Do not return premature milestone reports, plans-as-deliverables, or routine approval requests while eligible authorized work remains.
 
 ## Organisational leadership (logical roles)
@@ -185,6 +187,7 @@ After completion, continue with the next safe, authorized backlog item; do not s
 ### A. Discover
 - Load project-specific instructions/skills.
 - Inspect repo identity, branch, working tree.
+- Detect whether the project uses Git (`git rev-parse --is-inside-work-tree`) before invoking git-delivery.
 - Read current engineering records/memory/backlog/WBS.
 - Recover unfinished tasks and blockers.
 

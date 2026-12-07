@@ -22,6 +22,7 @@ Current skills:
 - `skills/principal-architect/` — reusable Principal Architect + autonomous engineering workflow (review/decide/execute/validate/handoff) with project-overlay guidance.
 - `skills/resume-tailor/` — format-preserving DOCX resume tailoring workflow.
 - `skills/virtual-engineering-team/` — adaptive Virtual Engineering Organisation workflow for outcome-owned delivery (context recovery, planning, specialist execution, independent review, QA, correction, retest, acceptance, continuity).
+- `skills/git-delivery/` — reusable safe Git delivery workflow (repository discovery, safe staging, secret exclusion, commits, push/upstream tracking, PR creation/update, checks, safe merge, verification, recovery).
 
 ## Skill format (OpenCode-compatible)
 
@@ -48,7 +49,7 @@ OpenCode discovers project-local skills from `.opencode/skills/<skill-id>/SKILL.
 ```powershell
 # from the target project repo
 New-Item -ItemType Directory -Force -Path .opencode/skills/principal-architect | Out-Null
-Copy-Item C:\Vijay_GitHub\AI-Skills-Agents\skills\principal-architect\SKILL.md .opencode/skills/principal-architect\SKILL.md -Force
+Copy-Item <path-to-AI-Skills-Agents>\skills\principal-architect\SKILL.md .opencode/skills/principal-architect\SKILL.md -Force
 # copy references/ if needed
 ```
 
