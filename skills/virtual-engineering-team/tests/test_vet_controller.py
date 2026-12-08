@@ -48,6 +48,26 @@ class ControllerTests(unittest.TestCase):
             (base/"ledgers/WBS.json").write_text(json.dumps(w))
             self.run_cli(d,"mark","A","CLOSED")
 
+
+    def test_same_batch_owned_path_conflict(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=self.setup_state(d)
+            selected=json.loads(self.run_cli(d,"next","--max-parallel","5").stdout)["selected"]
+            ids=[x["id"] for x in selected]
+            self.assertIn("A",ids)
+            self.assertNotIn("C",ids)
+
+    def test_dependency_unlocks_after_evidenced_closure(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=self.setup_state(d)
+            w=json.loads((base/"ledgers/WBS.json").read_text())
+            gates=("ba_definition","pa_pre_review","developer_result","qa_result","pa_post_review","ba_acceptance","em_acceptance")
+            w["items"][0]["closure_evidence"]={k:"verified evidence reference" for k in gates}
+            (base/"ledgers/WBS.json").write_text(json.dumps(w))
+            self.run_cli(d,"mark","A","CLOSED")
+            selected=json.loads(self.run_cli(d,"next").stdout)["selected"]
+            self.assertIn("B",[x["id"] for x in selected])
+
     def test_blocker_does_not_mutate_unrelated_ready(self):
         with tempfile.TemporaryDirectory() as d:
             self.setup_state(d)
