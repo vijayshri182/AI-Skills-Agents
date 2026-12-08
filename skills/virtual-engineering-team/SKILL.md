@@ -376,6 +376,9 @@ Maintain project-specific safety restrictions throughout.
 - `references/qa-defect-resolution-loop.md` — QA defect resolution and closure loop.
 - `references/role-agent-templates.md` — templates for real role agent definitions.
 - `references/role-execution-ledger-template.md` — role execution ledger template.
+- `references/controller.md` — controller schema, CLI usage, state files, and limitations.
+- `scripts/vet_controller.py` — deterministic file-backed WBS selector/ledger helper.
+- `tests/test_vet_controller.py` — isolated controller acceptance tests.
 
 ## Parallel WBS delivery (centrally managed, optional advanced mode)
 
@@ -478,3 +481,71 @@ Programme and safety boundaries remain mandatory, including project-specific res
 The Virtual Engineering Organisation succeeds when it owns outcomes (not just tasks), thinks across the whole product, coordinates specialists intelligently, continuously improves architecture/quality, maintains a prioritized backlog/WBS, verifies work independently, preserves knowledge, drives milestones to acceptance, and communicates genuine blockers without unnecessary interruptions.
 
 **Final principle: Do not merely work on the software. Own the engineering process that makes the software successful.**
+
+
+## Durable WBS / Delivery Controller (mandatory for ongoing programmes)
+
+For substantial work spanning multiple requirements, sessions, or days, use the bundled controller as the authoritative machine-readable work queue. This closes the gap between describing a controller role and actually maintaining durable, conflict-aware delivery state.
+
+### Bootstrap and operate
+
+From the root of the target project (after inspecting its Git identity and worktree):
+
+```powershell
+python <path-to-virtual-engineering-team>\\scripts\\vet_controller.py init
+python <path-to-virtual-engineering-team>\\scripts\\vet_controller.py state
+python <path-to-virtual-engineering-team>\\scripts\\vet_controller.py next --max-parallel 5
+```
+
+The controller stores project-owned state under `.opencode/vet/` by default (override with `VET_STATE_DIR`; treat it as a trusted local path). If the project already has an authoritative WBS/state location, adapt by using that path or migrating state deliberately—do not create a competing source of truth. Never overwrite existing state during bootstrap: inspect and reconcile first. The controller is a deterministic ledger/selector, not an agent, scheduler, daemon, or substitute for EM judgement.
+
+### Required ledgers and state
+
+Maintain, at minimum:
+- `state/PROJECT_STATE.json`: project identity/root, controller refresh metadata, active workstream IDs derived from WBS, concurrency ceiling, and current programme status. EM reconciles Git branch/HEAD/test reality separately and records evidence in ledgers.
+- `ledgers/WBS.json`: complete requirements/work packages, acceptance criteria, dependencies, priority, owner, status, and explicitly owned paths/components.
+- `ledgers/DECISIONS.jsonl`: timestamped decision, rationale, authority class, evidence, and affected WBS IDs.
+- `ledgers/EXECUTION.jsonl`: actual role/agent/session, parent session, assignment, result, evidence, and status.
+- `ledgers/BLOCKERS.jsonl`: blocker, exact unblock condition/action, owner, dependency, and whether unrelated work can proceed.
+
+Use the controller's schema reference and CLI help. Keep human-readable WBS and delivery reports synchronized with machine state; JSON state does not replace the project record.
+
+### Work selection and conflict control
+
+- Before each dispatch, reconcile WBS state with actual Git status, recent commits, tests, and child-session results.
+- Select only READY work whose dependencies are CLOSED and whose owned paths do not overlap active work.
+- Enforce the configured concurrency ceiling (default maximum five); do not force parallelism when tasks share files, interfaces, databases, or runtime state.
+- The bundled controller's `next` command is advisory and does not reserve paths or provide locks. It selects READY items whose dependencies are CLOSED and whose owned paths do not conflict with active `IN PROGRESS`/`REVIEW`/`REWORK` work. EM must serialize dispatch, inspect actual child sessions and Git diffs before reallocating paths, and record real session IDs/evidence.
+- Replenish a free slot immediately after a workstream is accepted/closed, without waiting for unrelated active work.
+- A BLOCKED item does not block independent READY items. A dependency-blocked item cannot be selected.
+- Record each state transition with timestamp, reason, and evidence. The controller rejects invalid transitions, rejects `mark ... BLOCKED` (use `blocker` so blocker metadata is recorded), and refuses `CLOSED` unless dependencies are CLOSED and all mandatory BA/PA/Developer/QA/PA/BA/EM closure evidence fields contain concrete non-empty references. It does not spawn agents, reserve paths, run background monitoring, or perform Git/deploy actions.
+
+### Controller lifecycle and persistence limits
+
+Run `refresh` at session start, after child-session completion, after Git operations, and before reporting status. `refresh` validates WBS schema/status/IDs/dependencies before updating controller state metadata. Run `next` to obtain eligible work; EM then dispatches actual discovered agents using native OpenCode subagent/session mechanisms and records their real session IDs/results. Use `mark`/`blocker` only after checking evidence; `mark` enforces allowed transitions and `blocker` records blocker metadata/history.
+
+The controller is event-driven. It does not poll, spawn agents, keep OpenCode sessions alive, or continue after the host process/session ends. If OpenCode exposes a supported persistent runner in the current environment, assess it and use only within project authorization; otherwise durable ledgers plus session-start reconciliation are the supported fallback. Never represent a CLI invocation or a WBS ledger as autonomous background execution.
+
+### Failure, recovery, and escalation
+
+- On a failed test/review/acceptance gate, move the work item to REWORK and route it to the responsible role; rerun all impacted gates after correction.
+- On agent/session loss, do not assume completion. Reconcile Git diff, outputs, tests, and session status; resume from the last evidenced stage.
+- On stale reservations, shared-file conflicts, duplicate assignments, or inconsistent ledgers, stop only the conflicting workstreams, reconcile evidence, and continue unrelated safe work.
+- Preserve append-only decision/execution history. Correct errors with a superseding record; do not silently rewrite historical evidence.
+- Never store secrets, tokens, private personal data, or raw environment contents in controller state.
+- Never use controller state to grant authority. Project safety rules and authorization matrix remain decisive.
+
+### Minimum controller acceptance test
+
+Before relying on the controller for a live project programme, validate in an isolated temporary directory:
+1. initialization creates the expected state without touching project files;
+2. READY work is selected only after dependencies close;
+3. overlapping owned paths cannot be reserved concurrently;
+4. concurrency ceiling is enforced;
+5. BLOCKED work does not prevent unrelated READY work;
+6. invalid transitions / evidence-incomplete closure are rejected;
+7. refresh/restart preserves state and history;
+8. malformed or invalid-schema state fails safely with a controlled error and without destructive repair.
+
+Record exact commands and test results. The controller is not accepted merely because its CLI runs.
+
