@@ -82,7 +82,14 @@ def next_cmd(args):
         paths = set(x.get("owned_paths", []))
         if paths & occupied: continue
         eligible.append(x)
-    chosen = eligible[:slots]
+    chosen = []
+    # Reserve paths within this selection as well as against already-active work.
+    for item in eligible:
+        if len(chosen) >= slots: break
+        paths = set(item.get("owned_paths", []))
+        if paths & occupied: continue
+        chosen.append(item)
+        occupied.update(paths)
     print(json.dumps({"available_slots": slots, "selected": chosen,
         "not_selected": [{"id": x.get("id"), "reason": "dependency, path conflict, status, or concurrency"} for x in w["items"] if x not in chosen and x.get("status") == "READY"]}, indent=2))
 
