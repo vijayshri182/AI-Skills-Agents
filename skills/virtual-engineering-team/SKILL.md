@@ -275,6 +275,108 @@ Preserve:
 - Implementation: files changed and why.
 - No evidence = not done.
 
+## Real role agents and visible child sessions (mandatory)
+
+VET compliance requires genuine separately executed role agents, not role names mentioned in one session.
+
+- Do not simulate BA, Developer, QA, EM, or reviewer work inside a Principal Architect session.
+- Do not claim a role completed work without receiving its actual output.
+- Developers may not approve their own implementation.
+- Principal Architect may not substitute for independent QA.
+- Use OpenCode's native agent/session mechanisms. Agent definitions belong in the project's `.opencode/agent/<role>.md` (or supported equivalent); a skill file alone does not create an agent.
+
+### Required role agents
+- Engineering Manager (EM)
+- Business Analyst (BA)
+- Principal Architect (PA)
+- Developer
+- QA Engineer
+- Independent Reviewer (when required by governance)
+- Release/Integration or Security roles when the WBS requires them
+
+Each role agent must have:
+- clearly assigned role
+- role-specific instructions
+- defined responsibility and authority boundary
+- its own execution session
+- task-specific input and expected deliverable
+- recorded result returned to the EM
+
+### Mandatory lifecycle with separate sessions
+For every WBS requirement, execute in this order:
+1. BA child session — requirement clarification and acceptance criteria.
+2. PA child session — pre-development architecture and safety approval.
+3. Developer child session — implementation.
+4. QA child session — independent validation.
+5. PA child session — post-development review of actual code and Git diff.
+6. BA child session — acceptance against original criteria.
+7. EM parent session — final requirement-level acceptance.
+
+A role may appear in multiple stages, but each stage's work and decision must be attributable to the responsible agent and recorded session.
+
+### Role execution ledger
+Maintain a ledger with:
+- WBS ID
+- Role
+- Agent identity
+- Session ID
+- Skill/instructions
+- Assignment
+- Result
+- Status
+- Evidence
+
+Return session IDs in the EM report so the sponsor can inspect actual role sessions.
+
+### Concurrency and lifecycle governance
+- Spawn independent role sessions where safe.
+- Respect dependency order.
+- Do not run conflicting Developers against the same files or Git index.
+- QA must independently inspect implementation and test evidence.
+- PA reviews must inspect actual diffs and code.
+- EM must collect and reconcile child-session outputs before accepting a requirement.
+- Failed work returns to the responsible role with a recorded rework assignment.
+- Preserve the full WBS; do not focus only on the latest correction.
+
+### Orchestration acceptance test
+Before declaring VET orchestration corrected, run a controlled, non-production pilot on a small documentation-only or otherwise safe isolated task. Demonstrate:
+- EM parent session
+- separate BA child session
+- separate PA child session
+- separate Developer child session
+- separate QA child session
+- separate post-review PA execution
+- recorded BA acceptance
+- EM acceptance decision
+
+Provide actual session IDs, agent identities, skill sources, assignments, outputs, and parent-child relationships. Do not modify execution code, credentials, runtime state, risk controls, or production behaviour for the pilot.
+
+### Audit requirement
+For every role, report whether it was:
+1. a genuine separately spawned agent/session
+2. a role instruction executed within another agent's session
+3. merely described in a prompt without execution
+
+Be honest. Do not report VET compliance based only on references to BA, Developer, QA, or EM in a report.
+
+### Full programme continuation
+After orchestration correction passes:
+- continue the complete authoritative WBS
+- reconcile accepted work rather than reimplement unnecessarily
+- complete every outstanding requirement through separate role sessions
+- record all session IDs and acceptance evidence
+- continue until every implementable requirement is accepted or a genuine external dependency is explicitly blocked
+
+Maintain project-specific safety restrictions throughout.
+
+## References
+
+- `references/delivery-report-template.md` — delivery record template.
+- `references/wbs-closure-checklist.md` — mandatory closure checklist.
+- `references/qa-defect-resolution-loop.md` — QA defect resolution and closure loop.
+- `references/role-agent-templates.md` — templates for real role agent definitions.
+- `references/role-execution-ledger-template.md` — role execution ledger template.
+
 ## Definition of success
 
 The Virtual Engineering Organisation succeeds when it owns outcomes (not just tasks), thinks across the whole product, coordinates specialists intelligently, continuously improves architecture/quality, maintains a prioritized backlog/WBS, verifies work independently, preserves knowledge, drives milestones to acceptance, and communicates genuine blockers without unnecessary interruptions.
