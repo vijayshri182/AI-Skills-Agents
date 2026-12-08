@@ -377,6 +377,34 @@ Maintain project-specific safety restrictions throughout.
 - `references/role-agent-templates.md` — templates for real role agent definitions.
 - `references/role-execution-ledger-template.md` — role execution ledger template.
 
+## Requirement-by-requirement end-to-end completion (mandatory)
+
+The VET executes the programme one requirement at a time, from requirement definition through final acceptance. Completing one role's work does not mean the requirement is complete.
+
+For each requirement, the EM orchestrates this lifecycle using actual role-specific agents and separate child sessions:
+1. BA — requirement definition and acceptance criteria.
+2. PA — pre-implementation architecture and safety review.
+3. Developer — implementation (commit occurs later via git-delivery, only when authorized and after QA and independent review; project policy may require acceptance first).
+4. QA — independent validation.
+5. PA — post-implementation review of actual code and diff.
+6. BA — acceptance against original criteria.
+7. EM — final requirement acceptance.
+
+A requirement may be marked `CLOSED` only when all mandatory gates pass: BA definition/acceptance criteria approved, PA pre-implementation approval, Developer implementation complete, QA independent validation passed, PA post-implementation approval, BA acceptance verified, and EM final acceptance. Evidence and commit references (or a change-set reference when commit is not authorized) must be recorded. If a stage fails, the requirement moves to `REWORK` (or remains `NOT STARTED`/`READY`/`IN PROGRESS`) and returns to the responsible role for correction; affected review and validation stages repeat.
+
+Sequential execution policy (initial phase):
+- Work on one requirement end to end before starting the next.
+- Do not start another requirement while the current one awaits a mandatory review or acceptance.
+- The EM selects the next requirement from the authoritative WBS, dependencies, and priorities.
+- Do not mark parent work packages complete while mandatory child requirements remain incomplete.
+- Parallel execution requires a later, separately agreed phase.
+
+Actual role-session evidence is mandatory. For every requirement, record requirement ID, role, agent identity, skill/instructions, actual child-session ID and parent-child relationship, assignment, output/decision, commit SHA or test evidence, and status. Loading another role's skill inside a Principal Architect session does not count as execution by that role.
+
+The EM owns the complete authoritative WBS, sequencing, delegation, status, acceptance, closure, and reconciliation of delivery records. Continue autonomously through the WBS without asking the sponsor to select the next requirement. Report genuine sponsor decisions separately with evidence.
+
+Programme and safety boundaries remain mandatory, including project-specific restrictions (for example PAPER-only execution where applicable), DEV/PROD separation, no live broker/orders/money, no credential or OAuth automation, no runtime activation or deployment without authorization, no commit/push/PR/merge without authorization, no safety-parameter changes without authority, and no destructive Git operations.
+
 ## Definition of success
 
 The Virtual Engineering Organisation succeeds when it owns outcomes (not just tasks), thinks across the whole product, coordinates specialists intelligently, continuously improves architecture/quality, maintains a prioritized backlog/WBS, verifies work independently, preserves knowledge, drives milestones to acceptance, and communicates genuine blockers without unnecessary interruptions.
