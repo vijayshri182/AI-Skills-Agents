@@ -376,6 +376,9 @@ Maintain project-specific safety restrictions throughout.
 - `references/qa-defect-resolution-loop.md` — QA defect resolution and closure loop.
 - `references/role-agent-templates.md` — templates for real role agent definitions.
 - `references/role-execution-ledger-template.md` — role execution ledger template.
+- `references/controller.md` — controller schema, CLI usage, state files, and limitations.
+- `scripts/vet_controller.py` — deterministic file-backed WBS selector/ledger helper.
+- `tests/test_vet_controller.py` — isolated controller acceptance tests.
 
 ## Parallel WBS delivery (centrally managed, optional advanced mode)
 
@@ -512,14 +515,14 @@ Use the controller's schema reference and CLI help. Keep human-readable WBS and 
 - Before each dispatch, reconcile WBS state with actual Git status, recent commits, tests, and child-session results.
 - Select only READY work whose dependencies are CLOSED and whose owned paths do not overlap active work.
 - Enforce the configured concurrency ceiling (default maximum five); do not force parallelism when tasks share files, interfaces, databases, or runtime state.
-- Reserve owned paths before dispatch; release them only after the workstream reaches a terminal/review handoff state. If reservation state is stale, inspect the actual child session and Git diff before reclaiming it.
+- The bundled controller's `next` command is advisory and does not reserve paths or provide locks. EM must serialize dispatch and maintain explicit path ownership in the WBS/execution ledger; inspect actual child sessions and Git diffs before reallocating paths.
 - Replenish a free slot immediately after a workstream is accepted/closed, without waiting for unrelated active work.
 - A BLOCKED item does not block independent READY items. A dependency-blocked item cannot be selected.
 - Record each state transition with actor, timestamp, reason, and evidence. Reject invalid transitions and never let a controller command mark a requirement CLOSED without the mandatory BA/PA/Developer/QA/PA/BA/EM evidence gates.
 
 ### Controller lifecycle and persistence limits
 
-Run `refresh` at session start, after child-session completion, after Git operations, and before reporting status. Run `next` to obtain eligible work and explicit file reservations; EM then dispatches actual discovered agents using native OpenCode subagent/session mechanisms and records their real session IDs/results. Use `mark`/blocker operations only after checking evidence.
+Run `refresh` at session start, after child-session completion, after Git operations, and before reporting status. Run `next` to obtain eligible work; EM then dispatches actual discovered agents using native OpenCode subagent/session mechanisms and records their real session IDs/results. Use `mark`/blocker operations only after checking evidence.
 
 The controller is event-driven. It does not poll, spawn agents, keep OpenCode sessions alive, or continue after the host process/session ends. If OpenCode exposes a supported persistent runner in the current environment, assess it and use only within project authorization; otherwise durable ledgers plus session-start reconciliation are the supported fallback. Never represent a CLI invocation or a WBS ledger as autonomous background execution.
 
