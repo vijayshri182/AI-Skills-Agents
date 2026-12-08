@@ -377,6 +377,74 @@ Maintain project-specific safety restrictions throughout.
 - `references/role-agent-templates.md` — templates for real role agent definitions.
 - `references/role-execution-ledger-template.md` — role execution ledger template.
 
+## Parallel WBS delivery (centrally managed, optional advanced mode)
+
+When the EM activates parallel delivery, the VET operates as a centrally managed parallel engineering organisation.
+
+- EM is the single accountable owner of the complete WBS.
+- Maintain an active portfolio of up to five independent requirement workstreams.
+- Replenish completed workstreams immediately.
+- Resolve dependencies, resource conflicts, shared-file conflicts, and blockers.
+- Track each workstream independently with owner, stage, child session IDs, status, dependencies, tests, review findings, blockers, and commits.
+- Allocate explicit file/component ownership to prevent conflicting edits.
+- Serialize integration where multiple workstreams touch shared files or interfaces.
+- Do not start requirements whose prerequisites are incomplete.
+- Do not wait for all active workstreams to finish before replenishing a free slot.
+- Five is a concurrency ceiling, not a requirement to force five simultaneous tasks.
+
+### WBS / Delivery Controller
+Establish a dedicated WBS/Delivery Controller responsibility reporting to EM. Its duties:
+- monitor every WBS item and workstream
+- detect stalled, abandoned, duplicated, or conflicting work
+- alert EM when a workstream is blocked or ready for its next stage
+- maintain a consolidated programme dashboard/status ledger
+- ensure no requirement is falsely marked complete
+
+The controller does not independently change priorities, approve requirements, or override EM. If the platform cannot maintain a continuously running controller, use event-driven monitoring by EM and durable ledger updates. Never claim background persistence the host does not provide.
+
+### Role lifecycle in parallel mode
+For each requirement, the same role lifecycle applies, but workstreams may run concurrently:
+1. BA — requirement definition and acceptance criteria.
+2. PA — architecture, dependencies, impacted files, risks, and implementation brief.
+3. Developer — implementation in a genuine separate Developer session.
+4. QA — independent validation and regression tests.
+5. PA — post-implementation review of actual code and diff (mandatory; depth may be risk-based).
+6. BA — acceptance against original criteria.
+7. EM — final acceptance, integration verification, and closure.
+
+PA technical/architecture review is mandatory for post-implementation; additional deep review is a risk-based gate for architecture-sensitive, security-sensitive, cross-component, or deviation cases. BA acceptance is functional/requirement acceptance, not code review.
+
+### Defect and integration management
+QA failures, review findings, and integration conflicts are assigned to the responsible workstream. Rework returns to the appropriate stage:
+- requirement ambiguity → BA
+- architectural/design defect → PA
+- implementation defect → Developer
+- validation failure → Developer correction followed by QA retest
+- acceptance failure → BA clarification/rejection followed by correction
+
+Do not close a requirement until all applicable acceptance gates pass.
+
+### Mandatory Developer execution
+Developer must be an actual discovered and separately invoked child agent/session. The EM main session must not silently perform Developer work and record it as a Developer session. If Developer discovery or invocation fails, record the exact limitation, attempt supported repair, and use an honest fallback only when necessary. Never fabricate a Developer session.
+
+### Project-specific safety and delivery rules
+Preserve project-specific restrictions. For IndianCoupleComedy, for example: local-first and free; no paid services/subscriptions/licences/model-runtime downloads without explicit approval; no new credentials/OAuth/external permissions without approval; preserve existing work and Git safety; no push/PR while R0.5 prerequisites remain unmet; never claim mock media is real media; keep real-media acceptance open until real generated media, QC, and human comedy review evidence exists.
+
+### Adoption and acceptance
+To adopt this model:
+1. Inspect the published global VET skill and references.
+2. Identify sequential-only instructions that conflict.
+3. Update the global skill and relevant references in the central skills repository.
+4. Independently review and validate.
+5. Commit the global skill changes as a discrete change.
+6. Adopt the revised model in project instructions and role definitions.
+7. Verify actual EM, WBS Controller, BA, PA, Developer, and QA agent discovery and child-session execution.
+8. Reconcile the complete WBS.
+9. Resume the next eligible workstream and allocate other eligible workstreams up to the concurrency limit.
+10. Continue executing the WBS using the new model.
+
+Report actual agent discovery, session IDs, workstream assignments, concurrency, conflicts, tests, reviews, commits, and remaining blockers. Never fabricate evidence.
+
 ## Requirement-by-requirement end-to-end completion (mandatory)
 
 The VET executes the programme one requirement at a time, from requirement definition through final acceptance. Completing one role's work does not mean the requirement is complete.
@@ -392,7 +460,7 @@ For each requirement, the EM orchestrates this lifecycle using actual role-speci
 
 A requirement may be marked `CLOSED` only when all mandatory gates pass: BA definition/acceptance criteria approved, PA pre-implementation approval, Developer implementation complete, QA independent validation passed, PA post-implementation approval, BA acceptance verified, and EM final acceptance. Evidence and commit references (or a change-set reference when commit is not authorized) must be recorded. If a stage fails, the requirement moves to `REWORK` (or remains `NOT STARTED`/`READY`/`IN PROGRESS`) and returns to the responsible role for correction; affected review and validation stages repeat.
 
-Sequential execution policy (initial phase):
+Sequential execution policy (initial/default phase, until parallel mode is explicitly adopted):
 - Work on one requirement end to end before starting the next.
 - Do not start another requirement while the current one awaits a mandatory review or acceptance.
 - The EM selects the next requirement from the authoritative WBS, dependencies, and priorities.
