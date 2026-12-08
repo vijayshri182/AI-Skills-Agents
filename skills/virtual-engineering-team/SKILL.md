@@ -497,12 +497,12 @@ python <path-to-virtual-engineering-team>\\scripts\\vet_controller.py state
 python <path-to-virtual-engineering-team>\\scripts\\vet_controller.py next --max-parallel 5
 ```
 
-The controller stores project-owned state under `.opencode/vet/` by default. If the project already has an authoritative WBS/state location, configure or adapt the controller to that location rather than creating a competing source of truth. Never overwrite existing state during bootstrap: inspect and reconcile first. The controller is a deterministic ledger/selector, not an agent, scheduler, daemon, or substitute for EM judgement.
+The controller stores project-owned state under `.opencode/vet/` by default (override with `VET_STATE_DIR`; treat it as a trusted local path). If the project already has an authoritative WBS/state location, adapt by using that path or migrating state deliberately—do not create a competing source of truth. Never overwrite existing state during bootstrap: inspect and reconcile first. The controller is a deterministic ledger/selector, not an agent, scheduler, daemon, or substitute for EM judgement.
 
 ### Required ledgers and state
 
 Maintain, at minimum:
-- `state/PROJECT_STATE.json`: project identity, current branch/HEAD snapshot, last reconciliation time, active workstreams, concurrency ceiling, and current programme status.
+- `state/PROJECT_STATE.json`: project identity/root, controller refresh metadata, active workstream IDs derived from WBS, concurrency ceiling, and current programme status. EM reconciles Git branch/HEAD/test reality separately and records evidence in ledgers.
 - `ledgers/WBS.json`: complete requirements/work packages, acceptance criteria, dependencies, priority, owner, status, and explicitly owned paths/components.
 - `ledgers/DECISIONS.jsonl`: timestamped decision, rationale, authority class, evidence, and affected WBS IDs.
 - `ledgers/EXECUTION.jsonl`: actual role/agent/session, parent session, assignment, result, evidence, and status.
@@ -515,14 +515,14 @@ Use the controller's schema reference and CLI help. Keep human-readable WBS and 
 - Before each dispatch, reconcile WBS state with actual Git status, recent commits, tests, and child-session results.
 - Select only READY work whose dependencies are CLOSED and whose owned paths do not overlap active work.
 - Enforce the configured concurrency ceiling (default maximum five); do not force parallelism when tasks share files, interfaces, databases, or runtime state.
-- The bundled controller's `next` command is advisory and does not reserve paths or provide locks. EM must serialize dispatch and maintain explicit path ownership in the WBS/execution ledger; inspect actual child sessions and Git diffs before reallocating paths.
+- The bundled controller's `next` command is advisory and does not reserve paths or provide locks. It selects READY items whose dependencies are CLOSED and whose owned paths do not conflict with active `IN PROGRESS`/`REVIEW`/`REWORK` work. EM must serialize dispatch, inspect actual child sessions and Git diffs before reallocating paths, and record real session IDs/evidence.
 - Replenish a free slot immediately after a workstream is accepted/closed, without waiting for unrelated active work.
 - A BLOCKED item does not block independent READY items. A dependency-blocked item cannot be selected.
-- Record each state transition with actor, timestamp, reason, and evidence. Reject invalid transitions and never let a controller command mark a requirement CLOSED without the mandatory BA/PA/Developer/QA/PA/BA/EM evidence gates.
+- Record each state transition with timestamp, reason, and evidence. The controller rejects invalid transitions, rejects `mark ... BLOCKED` (use `blocker` so blocker metadata is recorded), and refuses `CLOSED` unless dependencies are CLOSED and all mandatory BA/PA/Developer/QA/PA/BA/EM closure evidence fields contain concrete non-empty references. It does not spawn agents, reserve paths, run background monitoring, or perform Git/deploy actions.
 
 ### Controller lifecycle and persistence limits
 
-Run `refresh` at session start, after child-session completion, after Git operations, and before reporting status. Run `next` to obtain eligible work; EM then dispatches actual discovered agents using native OpenCode subagent/session mechanisms and records their real session IDs/results. Use `mark`/blocker operations only after checking evidence.
+Run `refresh` at session start, after child-session completion, after Git operations, and before reporting status. `refresh` validates WBS schema/status/IDs/dependencies before updating controller state metadata. Run `next` to obtain eligible work; EM then dispatches actual discovered agents using native OpenCode subagent/session mechanisms and records their real session IDs/results. Use `mark`/`blocker` only after checking evidence; `mark` enforces allowed transitions and `blocker` records blocker metadata/history.
 
 The controller is event-driven. It does not poll, spawn agents, keep OpenCode sessions alive, or continue after the host process/session ends. If OpenCode exposes a supported persistent runner in the current environment, assess it and use only within project authorization; otherwise durable ledgers plus session-start reconciliation are the supported fallback. Never represent a CLI invocation or a WBS ledger as autonomous background execution.
 
@@ -543,9 +543,9 @@ Before relying on the controller for a live project programme, validate in an is
 3. overlapping owned paths cannot be reserved concurrently;
 4. concurrency ceiling is enforced;
 5. BLOCKED work does not prevent unrelated READY work;
-6. invalid or evidence-incomplete closure is rejected;
+6. invalid transitions / evidence-incomplete closure are rejected;
 7. refresh/restart preserves state and history;
-8. malformed state fails safely without destructive repair.
+8. malformed or invalid-schema state fails safely with a controlled error and without destructive repair.
 
 Record exact commands and test results. The controller is not accepted merely because its CLI runs.
 

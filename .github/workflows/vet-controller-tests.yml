@@ -9,6 +9,11 @@ on:
     branches: [main]
     paths:
       - 'skills/virtual-engineering-team/**'
+      - '.github/workflows/vet-controller-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   controller-tests:

@@ -6,7 +6,9 @@ This is a deterministic, standard-library-only WBS selector and decision-ledger 
 
 Run from the target project root after inspecting existing `.opencode/vet` state and project instructions. Set `VET_STATE_DIR` to `.opencode/vet`, then run `python <skill-root>/scripts/vet_controller.py init`. If state exists, init refuses to overwrite it. Reconcile manually before adoption. Populate `.opencode/vet/ledgers/WBS.json`, then run `refresh`, `state`, and `next --max-parallel 5`.
 
-`next` is advisory and does not reserve paths or spawn agents. EM must serialize dispatch, inspect active child sessions and Git diffs, and prevent path conflicts. Do not mark work `CLOSED` until all seven evidence fields are populated in `closure_evidence`: `ba_definition`, `pa_pre_review`, `developer_result`, `qa_result`, `pa_post_review`, `ba_acceptance`, `em_acceptance`. Values must identify actual evidence, not generic claims.
+`next` is advisory and does not reserve paths or spawn agents. It reports a conflict-free, dependency-satisfied selection based on current WBS state. EM must serialize dispatch, inspect active child sessions and Git diffs, and record real assignments/evidence. Active work statuses (`IN PROGRESS`, `REVIEW`, `REWORK`) occupy capacity and owned paths for selection.
+
+Do not mark work `CLOSED` until all seven evidence fields are populated in `closure_evidence` with concrete, non-empty references: `ba_definition`, `pa_pre_review`, `developer_result`, `qa_result`, `pa_post_review`, `ba_acceptance`, `em_acceptance`. Closure also requires dependencies to be `CLOSED` and a valid transition into `CLOSED` (for example `REVIEW -> CLOSED`). Use `blocker` for blocked work; `mark ... BLOCKED` is rejected so blocker metadata is recorded.
 
 ## WBS schema
 
