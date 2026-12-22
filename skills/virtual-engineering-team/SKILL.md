@@ -377,8 +377,12 @@ Maintain project-specific safety restrictions throughout.
 - `references/role-agent-templates.md` — templates for real role agent definitions.
 - `references/role-execution-ledger-template.md` — role execution ledger template.
 - `references/controller.md` — controller schema, CLI usage, state files, and limitations.
+- `references/project-goal-template.md` — persistent project goal template.
+- `references/checkpoint-template.md` — durable checkpoint template.
+- `references/opencode-startup-checklist.md` — OpenCode loading and startup verification.
 - `scripts/vet_controller.py` — deterministic file-backed WBS selector/ledger helper.
 - `tests/test_vet_controller.py` — isolated controller acceptance tests.
+- `tests/test_skill_structure.py` — skill loading/structure acceptance tests.
 
 ## Parallel WBS delivery (centrally managed, optional advanced mode)
 
@@ -548,4 +552,50 @@ Before relying on the controller for a live project programme, validate in an is
 8. malformed or invalid-schema state fails safely with a controlled error and without destructive repair.
 
 Record exact commands and test results. The controller is not accepted merely because its CLI runs.
+## Mandatory OpenCode startup and skill loading
 
+A skill file alone does not load itself. At the start of every session:
+
+1. Identify the repository root and current branch; run `git status` (if Git is used).
+2. Load this complete `SKILL.md`.
+3. Load every applicable reference under `references/` (controller, delivery report, QA defect loop, WBS closure, role templates, ledger template, and any project-goal/checkpoint templates).
+4. Load project-level instructions (`AGENTS.md`/`CLAUDE.md`), `.opencode/memory.md` (if present), and the project goal source (`PROJECT_GOAL.md` or configured equivalent).
+5. Inspect installed role agents (`opencode debug agents --standalone` from the project root) and build a role-to-capability map. Record whether each role is a genuine separately spawned session or a fallback.
+6. Reconcile the durable backlog/checkpoint with the live repository state (branch, HEAD, working tree, recent commits).
+7. Resume from the next eligible task; do not reconstruct completed work.
+
+Do not claim the skill is loaded unless it was actually read. Do not claim background execution unless a real persistent runner is verified.
+
+### Supported loading locations
+- Project-local: `<project>/.opencode/skills/virtual-engineering-team/SKILL.md`
+- Global/user: `~/.config/opencode/skills/virtual-engineering-team/SKILL.md`
+
+Role agents are discovered separately from `.opencode/agent/<role>.md`. A skill file never creates an agent.
+
+## Universal recursive review protocol (mandatory, no exceptions)
+
+Every applicable gate follows: SUBMIT -> REVIEW -> PASS or FAIL.
+
+On FAIL: RETURN TO OWNER -> CORRECT -> TEST -> RE-REVIEW. Repeat until PASS or a documented genuine external blocker.
+
+Apply to: requirements, architecture, implementation, QA, security, reliability, performance, integration, documentation, and final acceptance. A reviewer must never approve its own work as an independent review. Track iterations in the role execution ledger and controller `review_history`. On any FAIL, the controller must reopen the work item (use `review <id> <gate> FAIL` or `defect-add`) and block closure until all applicable gates are PASS.
+
+## Goal-driven orchestration
+
+Every project should maintain a persistent goal source (default `PROJECT_GOAL.md`). VET must:
+- Load the goal at startup and store its reference (`goal-set`).
+- Map each WBS item to the goal via `goal_ref` / `goal_contribution`.
+- Prioritise by expected product impact, not only engineering convenience.
+- Measure actual outcomes against the goal after each accepted task.
+- Challenge work that does not contribute to the goal.
+- Never redefine the goal without owner approval.
+
+Engineering completion is not product-goal achievement. A task may be CLOSED (engineering) while the product goal remains unmet; track both separately.
+
+## Durable checkpoints and resumption
+
+Before ending a session, persist a checkpoint (`checkpoint-save`) containing: current task and lifecycle stage, role executions and evidence, passed/failed/pending gates, open defects and blockers, next eligible task, and exact resume instructions. On restart, reload the skill, reconcile the checkpoint with live repo state, and resume. Disclose that a skill cannot keep a terminated host process running; support real persistent runners only when verified.
+
+## Role-agent integrity
+
+Use genuine configured role agents. Do not simulate distinct agent execution or fabricate independent reviews. When dispatch is unavailable, record the limitation and the actual work performed (fallback). Record agent identity and session ID for every role stage in `agent_sessions` and the execution ledger.

@@ -36,3 +36,21 @@ Never store credentials, environment contents, or personal secrets. Back up stat
 ## Tests
 
 Run `python -m unittest discover -s tests -v` from this directory.
+
+
+## Universal recursive review and goal commands (added)
+
+- `review <id> <gate> <PASS|FAIL|BLOCKED> --evidence ... --reviewer ... [--iteration N]`: record a review outcome for a closure gate. On FAIL, the item is reopened to REWORK. Iterations are tracked in `review_history`.
+- `defect-add <id> --description ... --owner ... --gate <gate> [--defect-id ID]`: record an open defect. Reopens CLOSED items to REWORK. Open defects block closure.
+- `defect-close <id> <defect_id> --evidence ...`: close a defect with evidence.
+- `reopen <id> --to <status> --reason ...`: explicitly reopen an item with an audited reason.
+- `agent <id> --role ... --agent-identity ... --session-id ... [--assignment ...] [--result ...]`: record genuine role-agent execution evidence.
+- `goal-set [--file PATH | --text TEXT]`: store the project goal reference in state.
+- `goal-show`: display the stored project goal.
+- `checkpoint-save` / `checkpoint-show`: persist and display a durable checkpoint.
+
+### Gate status values
+`gate_status` per item maps each closure gate to one of `PASS`, `FAIL`, `BLOCKED`, `PENDING`, `N/A`. `N/A` requires a reason in `closure_evidence`. Only applicable gates must be `PASS` for closure; omitted/inapplicable gates must be `N/A` with a documented reason.
+
+### Closure invariants
+Closure is refused when: any applicable gate is not `PASS`; any defect is `OPEN`; any dependency is not `CLOSED`; or required evidence is missing. Failed gates reopen work automatically.
