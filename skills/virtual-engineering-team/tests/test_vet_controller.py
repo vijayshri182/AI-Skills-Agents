@@ -466,4 +466,14 @@ class ControllerTests(unittest.TestCase):
             (Path(d) / ".opencode/vet/ledgers/WBS.json").write_text(json.dumps(w))
             self.run_cli(d, "mark", "A", "CLOSED")
 
+
+    def test_tampered_closed_item_rejected_on_load(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.setup_state(d)
+            base = Path(d) / ".opencode/vet"
+            w = {"schema_version": 1, "items": [{"id": "A", "status": "CLOSED", "dependencies": [], "owned_paths": ["src/a.py"], "closure_evidence": {}, "gate_status": {}}]}
+            (base / "ledgers/WBS.json").write_text(json.dumps(w))
+            p = self.run_cli(d, "state", ok=False)
+            self.assertIn("ERROR:", p.stderr + p.stdout)
+
 if __name__ == "__main__": unittest.main()

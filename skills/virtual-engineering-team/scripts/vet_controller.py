@@ -192,6 +192,33 @@ def validate_wbs(wbs, path=WBS):
         missing = [d for d in item.get("dependencies", []) if d not in known]
         if missing:
             _err(f"{path} item {item['id']} has unknown dependencies: {', '.join(missing)}")
+    # Closure integrity: a CLOSED item must satisfy all applicable gates and have no open defects.
+    for item in items:
+        if item.get("status") != "CLOSED":
+            continue
+        iid = item.get("id")
+        applicable = item.get("applicable_gates")
+        if applicable is None:
+            applicable = list(CLOSURE_GATES)
+        ce = item.get("closure_evidence") or {}
+        gs = item.get("gate_status") or {}
+        for g in CLOSURE_GATES:
+            st = gs.get(g)
+            if st is None:
+                st = "PASS" if (isinstance(ce.get(g), str) and ce.get(g, "").strip()) else "PENDING"
+            if g not in applicable:
+                if st != "N/A":
+                    _err(f"{path} item {iid} is CLOSED but gate {g} must be N/A (not applicable).")
+                if not (isinstance(ce.get(g), str) and ce.get(g, "").strip()):
+                    _err(f"{path} item {iid} is CLOSED but gate {g} (N/A) lacks a documented reason.")
+            else:
+                if st != "PASS":
+                    _err(f"{path} item {iid} is CLOSED but gate {g} is {st}, not PASS.")
+                if not (isinstance(ce.get(g), str) and ce.get(g, "").strip()):
+                    _err(f"{path} item {iid} is CLOSED but gate {g} lacks evidence.")
+        open_defs = [d.get("id") for d in (item.get("defects") or []) if isinstance(d, dict) and d.get("status") == "OPEN"]
+        if open_defs:
+            _err(f"{path} item {iid} is CLOSED but has open defects: {', '.join(open_defs)}")
     return wbs
 
 def load(validate=True):
