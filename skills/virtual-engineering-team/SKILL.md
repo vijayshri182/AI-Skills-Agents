@@ -632,7 +632,7 @@ Engineering completion is not product-goal achievement. A task may be CLOSED (en
 
 ## Durable checkpoints and resumption
 
-Before ending a session, persist a checkpoint (`checkpoint-save`) containing: current task and lifecycle stage, role executions and evidence, passed/failed/pending gates, open defects and blockers, next eligible task, and exact resume instructions. On restart, reload the skill, reconcile the checkpoint with live repo state, and resume. Disclose that a skill cannot keep a terminated host process running; support real persistent runners only when verified.
+Before ending a session, persist a checkpoint (`checkpoint-save`) containing: current task, WBS counts, active/blocked items, next eligible task, open defects, and exact resume instructions. The controller checkpoint is a selector-state snapshot; full delivery-record detail (lifecycle stage, role executions and session IDs, passed/failed/pending gates, evidence) is maintained in the project's delivery record / role execution ledger. On restart, reload the skill, reconcile the checkpoint with live repo state, and resume. Disclose that a skill cannot keep a terminated host process running; support real persistent runners only when verified.
 
 ## Role-agent integrity
 

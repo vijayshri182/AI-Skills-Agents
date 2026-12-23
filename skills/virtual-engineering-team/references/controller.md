@@ -28,7 +28,7 @@ Never store credentials, environment contents, or personal secrets. Back up stat
 
 ## Limitations
 
-- No background polling, process persistence, automatic agent dispatch, locking, or automatic path reservation.
+- No background polling, process persistence, automatic agent dispatch, or automatic path reservation. (A local file lock serializes concurrent CLI access to state; it is not a distributed lock or background scheduler.)
 - No Git operations, deployment, credentials, broker interaction, or authority decisions.
 - OpenCode native agent sessions perform the work; EM remains accountable.
 - State corruption is a hard error; inspect and recover from version control/backup rather than deleting or silently resetting it.
