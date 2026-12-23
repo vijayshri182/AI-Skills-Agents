@@ -182,6 +182,43 @@ A task is not done because code was written. A work item is complete only when:
 
 After completion, continue with the next safe, authorized backlog item; do not stop for routine next-step permission.
 
+## Zero-READY backlog discovery (mandatory)
+
+A controller result with `selected: []` is **not** by itself evidence that the programme is complete or blocked. The EM must diagnose why no item is selectable before ending the execution cycle.
+
+### Required zero-READY diagnostic
+
+After refreshing the authoritative WBS and reconciling it with Git, checkpoints, active child sessions, tests, and defects:
+
+1. Inspect every item by status, dependencies, priority, owner, acceptance criteria, owned paths, open defects, and evidence.
+2. Distinguish these cases explicitly:
+   - **Capacity occupied:** eligible work exists but active work consumes the available slots. Wait for or reconcile actual active sessions; do not dispatch conflicting work.
+   - **Dependency waiting:** work is not eligible because prerequisites are active or incomplete. Identify the prerequisite and continue it or other independent work.
+   - **Unclassified backlog:** `NOT STARTED`, missing-owner, incomplete-criteria, unestimated, or otherwise untriaged work exists. Triage it; define acceptance criteria, dependencies, ownership, priority, and safe status.
+   - **Genuine blocker:** work requires user authorization or an external dependency. Record the exact unblock condition, owner, evidence, and whether unrelated work can proceed.
+   - **No recorded work:** inspect the project goal, architecture, open defects, operational evidence, technical debt, security/reliability gaps, and deferred decisions for justified missing work.
+3. If the WBS is incomplete, add requirement-sized items only when they are traceable to the approved project goal, existing requirements, observed defects, or evidenced engineering risks. Do not invent scope to keep the loop busy.
+4. Recompute dependencies and priorities; mark newly actionable work `READY` only when its entry criteria are satisfied. Refresh the controller and run `next` again.
+5. Continue with the highest-priority safe, authorized item. A blocked item must not stop independent work.
+6. End the cycle only when every remaining item is genuinely blocked, waiting on an active prerequisite/capacity limit that cannot progress in this session, or requires a host capability that is unavailable. Persist the exact diagnosis and resume action.
+
+### Stop classification
+
+Every zero-selection outcome must be recorded as one or more of:
+- `WAITING_ACTIVE_WORK`
+- `WAITING_DEPENDENCY`
+- `BACKLOG_TRIAGE_REQUIRED`
+- `BLOCKED_USER_AUTHORIZATION`
+- `BLOCKED_EXTERNAL_DEPENDENCY`
+- `BLOCKED_HOST_CAPABILITY`
+- `NO_JUSTIFIED_WORK_REMAINING`
+
+Do not use a generic `BLOCKED`, `DONE`, or `NO READY ITEMS` report without this diagnosis. Never convert an untriaged item into a blocker merely to stop execution.
+
+### Acceptance evidence
+
+A zero-READY event is handled correctly only when the delivery record shows: controller output; WBS status/dependency audit; active-session/capacity audit; backlog-discovery sources inspected; each discovered item and its traceability; blocker classification and unblock action; next selected item or evidence-based reason no safe work can proceed. The controller remains a deterministic selector; backlog discovery and judgement belong to EM.
+
 ## Engineering operating cycle
 
 ### A. Discover
@@ -380,6 +417,7 @@ Maintain project-specific safety restrictions throughout.
 - `references/project-goal-template.md` — persistent project goal template.
 - `references/checkpoint-template.md` — durable checkpoint template.
 - `references/opencode-startup-checklist.md` — OpenCode loading and startup verification.
+- `references/autonomous-backlog-discovery.md` — mandatory zero-READY diagnosis, backlog discovery, and stop classification.
 - `scripts/vet_controller.py` — deterministic file-backed WBS selector/ledger helper.
 - `tests/test_vet_controller.py` — isolated controller acceptance tests.
 - `tests/test_skill_structure.py` — skill loading/structure acceptance tests.
