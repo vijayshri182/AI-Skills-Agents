@@ -452,6 +452,12 @@ def defect_add_cmd(args):
         defect = {"id": did, "description": args.description, "owner": args.owner, "gate": args.gate,
             "status": "OPEN", "at": now()}
         defects.append(defect)
+        # Invalidate the affected gate so the item cannot be re-closed
+        # without independent re-review (mirrors review FAIL).
+        gs = item.setdefault("gate_status", {})
+        gs[args.gate] = "FAIL"
+        ce = item.setdefault("closure_evidence", {})
+        ce[args.gate] = ""
         old = item.get("status")
         if old == "CLOSED":
             item["status"] = "REWORK"
