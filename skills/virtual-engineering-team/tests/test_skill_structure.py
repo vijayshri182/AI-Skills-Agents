@@ -29,8 +29,21 @@ class SkillStructureTests(unittest.TestCase):
             "Goal-driven orchestration",
             "Durable checkpoints and resumption",
             "Role-agent integrity",
+            "Zero-READY backlog discovery",
         ]:
             self.assertIn(section, text, f"SKILL.md missing section: {section}")
+
+    def test_zero_ready_policy_is_explicit(self):
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        startup = (ROOT / "references" / "opencode-startup-checklist.md").read_text(encoding="utf-8")
+        controller = (ROOT / "references" / "controller.md").read_text(encoding="utf-8")
+        protocol = (ROOT / "references" / "autonomous-backlog-discovery.md").read_text(encoding="utf-8")
+        for text in [skill, startup, controller, protocol]:
+            self.assertIn("zero-READY", text.lower().replace("zero-ready", "zero-READY").lower() if False else text.lower())
+        self.assertIn("not", skill.lower())
+        self.assertIn("backlog discovery", startup.lower())
+        self.assertIn("selector result", controller.lower())
+        self.assertIn("NO_JUSTIFIED_WORK_REMAINING", protocol)
 
     def test_controller_help_lists_new_commands(self):
         import subprocess, sys
