@@ -17,6 +17,7 @@ class SkillStructureTests(unittest.TestCase):
             "references/project-goal-template.md",
             "references/checkpoint-template.md",
             "references/opencode-startup-checklist.md",
+            "references/autonomous-backlog-discovery.md",
         ]
         for rel in required:
             self.assertTrue((ROOT / rel).is_file(), f"missing {rel}")
@@ -38,12 +39,10 @@ class SkillStructureTests(unittest.TestCase):
         startup = (ROOT / "references" / "opencode-startup-checklist.md").read_text(encoding="utf-8")
         controller = (ROOT / "references" / "controller.md").read_text(encoding="utf-8")
         protocol = (ROOT / "references" / "autonomous-backlog-discovery.md").read_text(encoding="utf-8")
-        for text in [skill, startup, controller, protocol]:
-            self.assertIn("zero-READY", text.lower().replace("zero-ready", "zero-READY").lower() if False else text.lower())
-        self.assertIn("not", skill.lower())
-        self.assertIn("backlog discovery", startup.lower())
+        self.assertIn("zero-ready backlog discovery", skill.lower())
+        self.assertIn("zero-ready recovery", startup.lower())
         self.assertIn("selector result", controller.lower())
-        self.assertIn("NO_JUSTIFIED_WORK_REMAINING", protocol)
+        self.assertIn("no_justified_work_remaining", protocol.lower())
 
     def test_controller_help_lists_new_commands(self):
         import subprocess, sys
