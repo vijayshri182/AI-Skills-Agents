@@ -54,3 +54,17 @@ Run `python -m unittest discover -s tests -v` from this directory.
 
 ### Closure invariants
 Closure is refused when: any applicable gate is not `PASS`; any defect is `OPEN`; any dependency is not `CLOSED`; or required evidence is missing. Failed gates reopen work automatically.
+
+
+## Zero-READY interpretation (mandatory EM procedure)
+
+An empty `next` selection is a selector result, not a project-completion decision. EM must apply the zero-READY backlog-discovery procedure in `../SKILL.md` and `autonomous-backlog-discovery.md`:
+
+- Audit statuses, dependencies, active sessions/capacity, owners, acceptance criteria, owned paths, and open defects.
+- Distinguish active-capacity waits, dependency waits, untriaged work, genuine authorization/external blockers, host limitations, and genuinely exhausted justified scope.
+- Discover additional work only when traceable to the approved project goal, existing requirements, observed defects, or evidenced engineering risks.
+- Do not force READY status, invent scope, or label untriaged work BLOCKED.
+- Refresh and rerun `next` after legitimate WBS triage.
+- Record the diagnosis, evidence, exact unblock/resume action, and whether independent work can proceed.
+
+The controller intentionally does not perform this discovery or make authority decisions. It must remain deterministic and advisory.
