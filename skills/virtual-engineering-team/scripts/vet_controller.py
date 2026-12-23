@@ -375,6 +375,9 @@ def mark(args):
             raise SystemExit("Use blocker command for BLOCKED so blocker metadata is recorded.")
         if args.status == "CLOSED":
             _validate_closure(item, w)
+        if old == "CLOSED" and args.status != "CLOSED":
+            item["gate_status"] = {g: "PENDING" for g in CLOSURE_GATES}
+            item["closure_evidence"] = {}
         item["status"], item["updated_at"] = args.status, now()
         if old == "BLOCKED" or args.status != "BLOCKED":
             item.pop("blocker", None)
@@ -423,6 +426,9 @@ def review_cmd(args):
             "evidence": args.evidence, "reviewer": args.reviewer, "at": now()}
         rh.append(record)
         gs[args.gate] = args.outcome
+        if args.outcome == "FAIL":
+            ce = item.setdefault("closure_evidence", {})
+            ce[args.gate] = ""
         old = item.get("status")
         if args.outcome == "FAIL" and old in ("CLOSED", "REVIEW", "IN PROGRESS"):
             item["status"] = "REWORK"
@@ -480,6 +486,8 @@ def defect_close_cmd(args):
         d = next((x for x in defects if isinstance(x, dict) and x.get("id") == args.defect_id), None)
         if d is None:
             raise SystemExit(f"Unknown defect id: {args.defect_id}")
+        if not (isinstance(args.evidence, str) and args.evidence.strip()):
+            raise SystemExit("Defect closure requires non-empty --evidence.")
         d["status"] = "CLOSED"
         d["closed_at"] = now()
         d["evidence"] = args.evidence
@@ -544,8 +552,8 @@ def goal_show_cmd(args):
     if state is None: raise SystemExit("State missing; run init.")
     print(json.dumps(state.get("project_goal"), indent=2))
 
-def _compute_next(w):
-    max_parallel = 5
+def _compute_next(w, max_parallel=5):
+    max_parallel = max(1, min(int(max_parallel or 5), 5))
     active_items = [x for x in w["items"] if x.get("status") in ACTIVE_STATUSES]
     slots = max(0, max_parallel - len(active_items))
     occupied = {p for x in active_items for p in x.get("owned_paths", [])}
@@ -582,7 +590,7 @@ def checkpoint_save_cmd(args):
         state = read_json(STATE, None)
         if state is None: raise SystemExit("State missing; run init.")
         w = load()
-        active_items, selected, slots = _compute_next(w)
+        active_items, selected, slots = _compute_next(w, state.get("max_parallel", 5))
         blocked = [{"id": i.get("id"), "blocker": i.get("blocker")} for i in w.get("items", []) if i.get("status") == "BLOCKED"]
         counts = {}
         for i in w.get("items", []):
