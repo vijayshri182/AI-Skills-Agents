@@ -17,6 +17,7 @@ class SkillStructureTests(unittest.TestCase):
             "references/project-goal-template.md",
             "references/checkpoint-template.md",
             "references/opencode-startup-checklist.md",
+            "references/autonomous-backlog-discovery.md",
         ]
         for rel in required:
             self.assertTrue((ROOT / rel).is_file(), f"missing {rel}")
@@ -29,8 +30,19 @@ class SkillStructureTests(unittest.TestCase):
             "Goal-driven orchestration",
             "Durable checkpoints and resumption",
             "Role-agent integrity",
+            "Zero-READY backlog discovery",
         ]:
             self.assertIn(section, text, f"SKILL.md missing section: {section}")
+
+    def test_zero_ready_policy_is_explicit(self):
+        skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        startup = (ROOT / "references" / "opencode-startup-checklist.md").read_text(encoding="utf-8")
+        controller = (ROOT / "references" / "controller.md").read_text(encoding="utf-8")
+        protocol = (ROOT / "references" / "autonomous-backlog-discovery.md").read_text(encoding="utf-8")
+        self.assertIn("zero-ready backlog discovery", skill.lower())
+        self.assertIn("zero-ready recovery", startup.lower())
+        self.assertIn("selector result", controller.lower())
+        self.assertIn("no_justified_work_remaining", protocol.lower())
 
     def test_controller_help_lists_new_commands(self):
         import subprocess, sys

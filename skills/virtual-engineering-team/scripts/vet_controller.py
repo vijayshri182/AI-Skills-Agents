@@ -342,6 +342,12 @@ def next_cmd(args):
         open_defects = [d for d in (x.get("defects") or []) if isinstance(d, dict) and d.get("status") == "OPEN"]
         if open_defects:
             reasons.append("open defects")
+        applicable = x.get("applicable_gates")
+        if applicable is None:
+            applicable = list(CLOSURE_GATES)
+        failed_gates = [g for g in (applicable or []) if _gate_effective(x, g) in ("FAIL", "BLOCKED")]
+        if failed_gates:
+            reasons.append("failed gates: " + ", ".join(failed_gates))
         if len(selected) >= slots:
             reasons.append("concurrency")
         if reasons:
@@ -349,8 +355,8 @@ def next_cmd(args):
             continue
         selected.append(x)
         occupied.update(paths)
-    print(json.dumps({"available_slots": slots, "max_parallel": max_parallel, "active": [x.get("id") for x in active_items], "selected": selected,
-        "not_selected": not_selected}, indent=2))
+    print(json.dumps({"available_slots": slots, "max_parallel": max_parallel, "active": [x.get("id") for x in active_items],
+        "selected": selected, "not_selected": not_selected, "zero_ready": (len(selected) == 0)}, indent=2))
 
 def mark(args):
     with locked():
@@ -369,6 +375,9 @@ def mark(args):
             raise SystemExit("Use blocker command for BLOCKED so blocker metadata is recorded.")
         if args.status == "CLOSED":
             _validate_closure(item, w)
+        if old == "CLOSED" and args.status != "CLOSED":
+            item["gate_status"] = {g: "PENDING" for g in CLOSURE_GATES}
+            item["closure_evidence"] = {}
         item["status"], item["updated_at"] = args.status, now()
         if old == "BLOCKED" or args.status != "BLOCKED":
             item.pop("blocker", None)
@@ -417,6 +426,9 @@ def review_cmd(args):
             "evidence": args.evidence, "reviewer": args.reviewer, "at": now()}
         rh.append(record)
         gs[args.gate] = args.outcome
+        if args.outcome == "FAIL":
+            ce = item.setdefault("closure_evidence", {})
+            ce[args.gate] = ""
         old = item.get("status")
         if args.outcome == "FAIL" and old in ("CLOSED", "REVIEW", "IN PROGRESS"):
             item["status"] = "REWORK"
@@ -446,6 +458,12 @@ def defect_add_cmd(args):
         defect = {"id": did, "description": args.description, "owner": args.owner, "gate": args.gate,
             "status": "OPEN", "at": now()}
         defects.append(defect)
+        # Invalidate the affected gate so the item cannot be re-closed
+        # without independent re-review (mirrors review FAIL).
+        gs = item.setdefault("gate_status", {})
+        gs[args.gate] = "FAIL"
+        ce = item.setdefault("closure_evidence", {})
+        ce[args.gate] = ""
         old = item.get("status")
         if old == "CLOSED":
             item["status"] = "REWORK"
@@ -468,6 +486,8 @@ def defect_close_cmd(args):
         d = next((x for x in defects if isinstance(x, dict) and x.get("id") == args.defect_id), None)
         if d is None:
             raise SystemExit(f"Unknown defect id: {args.defect_id}")
+        if not (isinstance(args.evidence, str) and args.evidence.strip()):
+            raise SystemExit("Defect closure requires non-empty --evidence.")
         d["status"] = "CLOSED"
         d["closed_at"] = now()
         d["evidence"] = args.evidence
@@ -487,11 +507,15 @@ def reopen_cmd(args):
         if target not in {"REWORK", "IN PROGRESS", "REVIEW", "READY"}:
             raise SystemExit(f"Invalid reopen target: {target}")
         item["status"] = target
+        # Invalidate prior closure evidence so a reopened item cannot be
+        # re-closed without fresh review evidence (F1 fix).
+        item["gate_status"] = {g: "PENDING" for g in CLOSURE_GATES}
+        item["closure_evidence"] = {}
         item["updated_at"] = now()
         item.setdefault("evidence", []).append({"at": now(), "note": f"REOPEN: {args.reason}"})
         append(DECISIONS, {"at": now(), "type": "REOPEN", "wbs_id": args.id, "from": old, "to": target, "reason": args.reason})
         write_json(WBS, w)
-        print(f"{args.id}: {old} -> {target} (reopen)")
+        print(f"{args.id}: {old} -> {target} (reopen); closure evidence invalidated")
 
 def agent_cmd(args):
     with locked():
@@ -528,8 +552,8 @@ def goal_show_cmd(args):
     if state is None: raise SystemExit("State missing; run init.")
     print(json.dumps(state.get("project_goal"), indent=2))
 
-def _compute_next(w):
-    max_parallel = 5
+def _compute_next(w, max_parallel=5):
+    max_parallel = max(1, min(int(max_parallel or 5), 5))
     active_items = [x for x in w["items"] if x.get("status") in ACTIVE_STATUSES]
     slots = max(0, max_parallel - len(active_items))
     occupied = {p for x in active_items for p in x.get("owned_paths", [])}
@@ -547,6 +571,12 @@ def _compute_next(w):
         open_defects = [d for d in (x.get("defects") or []) if isinstance(d, dict) and d.get("status") == "OPEN"]
         if open_defects:
             reasons.append("open defects")
+        applicable = x.get("applicable_gates")
+        if applicable is None:
+            applicable = list(CLOSURE_GATES)
+        failed_gates = [g for g in (applicable or []) if _gate_effective(x, g) in ("FAIL", "BLOCKED")]
+        if failed_gates:
+            reasons.append("failed gates: " + ", ".join(failed_gates))
         if len(selected) >= slots:
             reasons.append("concurrency")
         if reasons:
@@ -560,7 +590,7 @@ def checkpoint_save_cmd(args):
         state = read_json(STATE, None)
         if state is None: raise SystemExit("State missing; run init.")
         w = load()
-        active_items, selected, slots = _compute_next(w)
+        active_items, selected, slots = _compute_next(w, state.get("max_parallel", 5))
         blocked = [{"id": i.get("id"), "blocker": i.get("blocker")} for i in w.get("items", []) if i.get("status") == "BLOCKED"]
         counts = {}
         for i in w.get("items", []):
@@ -589,7 +619,7 @@ def main():
     a = sub.add_parser("next"); a.add_argument("--max-parallel", type=int, default=5); a.set_defaults(fn=next_cmd)
     a = sub.add_parser("mark"); a.add_argument("id"); a.add_argument("status", choices=sorted(VALID)); a.add_argument("--evidence", default=""); a.set_defaults(fn=mark)
     a = sub.add_parser("blocker"); a.add_argument("id"); a.add_argument("--description", required=True); a.add_argument("--owner", required=True); a.add_argument("--unblock", required=True); a.set_defaults(fn=blocker)
-    a = sub.add_parser("review"); a.add_argument("id"); a.add_argument("gate", choices=sorted(CLOSURE_GATES)); a.add_argument("outcome", choices=sorted(REVIEW_OUTCOMES)); a.add_argument("--evidence", default=""); a.add_argument("--reviewer", default=""); a.add_argument("--iteration", type=int, default=None); a.set_defaults(fn=review_cmd)
+    a = sub.add_parser("review"); a.add_argument("id"); a.add_argument("gate", choices=sorted(CLOSURE_GATES)); a.add_argument("outcome", choices=sorted(REVIEW_OUTCOMES)); a.add_argument("--evidence", default=""); a.add_argument("--reviewer", required=True); a.add_argument("--iteration", type=int, default=None); a.set_defaults(fn=review_cmd)
     a = sub.add_parser("defect-add"); a.add_argument("id"); a.add_argument("--description", required=True); a.add_argument("--owner", required=True); a.add_argument("--gate", default="qa_result", choices=sorted(CLOSURE_GATES)); a.add_argument("--defect-id", default=None); a.set_defaults(fn=defect_add_cmd)
     a = sub.add_parser("defect-close"); a.add_argument("id"); a.add_argument("defect_id"); a.add_argument("--evidence", default=""); a.set_defaults(fn=defect_close_cmd)
     a = sub.add_parser("reopen"); a.add_argument("id"); a.add_argument("--to", required=True, choices=["REWORK", "IN PROGRESS", "REVIEW", "READY"]); a.add_argument("--reason", required=True); a.set_defaults(fn=reopen_cmd)

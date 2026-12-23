@@ -28,7 +28,7 @@ Never store credentials, environment contents, or personal secrets. Back up stat
 
 ## Limitations
 
-- No background polling, process persistence, automatic agent dispatch, locking, or automatic path reservation.
+- No background polling, process persistence, automatic agent dispatch, or automatic path reservation. (A local file lock serializes concurrent CLI access to state; it is not a distributed lock or background scheduler.)
 - No Git operations, deployment, credentials, broker interaction, or authority decisions.
 - OpenCode native agent sessions perform the work; EM remains accountable.
 - State corruption is a hard error; inspect and recover from version control/backup rather than deleting or silently resetting it.
@@ -54,3 +54,17 @@ Run `python -m unittest discover -s tests -v` from this directory.
 
 ### Closure invariants
 Closure is refused when: any applicable gate is not `PASS`; any defect is `OPEN`; any dependency is not `CLOSED`; or required evidence is missing. Failed gates reopen work automatically.
+
+
+## Zero-READY interpretation (mandatory EM procedure)
+
+An empty `next` selection is a selector result, not a project-completion decision. EM must apply the zero-READY backlog-discovery procedure in `../SKILL.md` and `autonomous-backlog-discovery.md`:
+
+- Audit statuses, dependencies, active sessions/capacity, owners, acceptance criteria, owned paths, and open defects.
+- Distinguish active-capacity waits, dependency waits, untriaged work, genuine authorization/external blockers, host limitations, and genuinely exhausted justified scope.
+- Discover additional work only when traceable to the approved project goal, existing requirements, observed defects, or evidenced engineering risks.
+- Do not force READY status, invent scope, or label untriaged work BLOCKED.
+- Refresh and rerun `next` after legitimate WBS triage.
+- Record the diagnosis, evidence, exact unblock/resume action, and whether independent work can proceed.
+
+The controller intentionally does not perform this discovery or make authority decisions. It must remain deterministic and advisory.
